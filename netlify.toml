@@ -1,0 +1,5 @@
+[build]
+  command = "bun run build"
+  # Nitro's Netlify preset writes static assets to dist/ (not dist/client) and
+  # the server function to .netlify/functions-internal/.
+  publish = "dist"
