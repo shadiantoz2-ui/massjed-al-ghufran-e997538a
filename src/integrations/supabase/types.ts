@@ -18,21 +18,22 @@ export type Database = {
         Row: {
           busy_until: string | null
           generation: string
-          messages: Json
+          messages: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           busy_until?: string | null
           generation?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           busy_until?: string | null
           generation?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -44,6 +45,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           current_academic_year?: number
           id?: number
@@ -68,6 +70,7 @@ export type Database = {
           status: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: number | null
           archived?: boolean
@@ -117,6 +120,7 @@ export type Database = {
           started_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ended_at?: string | null
@@ -153,6 +157,7 @@ export type Database = {
           student_id: string
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           academic_year: number
           archived?: boolean
@@ -214,6 +219,7 @@ export type Database = {
           source: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: number | null
           archived?: boolean
@@ -274,6 +280,7 @@ export type Database = {
           teacher_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: number | null
           archived?: boolean
@@ -330,6 +337,7 @@ export type Database = {
           id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -363,6 +371,7 @@ export type Database = {
           teacher_id: string
           to_ayah: number | null
         }
+        ComputedFields: never
         Insert: {
           academic_year: number
           archived?: boolean
@@ -437,6 +446,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_year?: number | null
@@ -497,6 +507,7 @@ export type Database = {
           nickname: string | null
           teacher_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_year?: number | null
@@ -540,6 +551,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -717,7 +729,7 @@ export type Database = {
             }[]
           }
       get_current_course: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           name: string
@@ -829,7 +841,7 @@ export type Database = {
       }
       is_staff: { Args: { _uid: string }; Returns: boolean }
       list_courses: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ended_at: string
           id: string
@@ -840,7 +852,7 @@ export type Database = {
         }[]
       }
       list_teachers: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           full_name: string
           user_id: string
@@ -854,7 +866,7 @@ export type Database = {
           id: string
         }[]
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       start_new_course: {
         Args: { _name: string; _year: number }
