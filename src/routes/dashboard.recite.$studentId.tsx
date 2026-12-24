@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { ArrowRight, Pencil, Trash2, Layers, Info, Award, CalendarCheck, Plus, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AttendanceCalendar } from "@/components/AttendanceCalendar";
+import { readStudentOverview } from "@/lib/student-data";
+import { singleFlight } from "@/lib/single-flight";
 
 
 export const Route = createFileRoute("/dashboard/recite/$studentId")({
@@ -107,6 +109,7 @@ function RecitePage() {
   const [recs, setRecs] = useState<FullRecitation[]>([]);
   const [probes, setProbes] = useState<FullProbe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [studentTeacherId, setStudentTeacherId] = useState<string | null>(null);
   const [hadiths, setHadiths] = useState<FullHadith[]>([]);
@@ -171,27 +174,33 @@ function RecitePage() {
   const [attDates, setAttDates] = useState<string[]>([]);
 
 
-  async function load() {
-    const [{ data: s }, { data: r }, { data: p }, { data: h }, { data: tp }, { data: pe }, { data: att }] = await Promise.all([
-      supabase.from("students").select("full_name, nickname, father_name, teacher_id").eq("id", studentId).maybeSingle(),
-      supabase.from("recitations").select("*").eq("student_id", studentId).order("recitation_date", { ascending: false }),
-      supabase.from("probes").select("*").eq("student_id", studentId).order("probe_date", { ascending: false }),
-      supabase.from("hadith_recitations").select("*").eq("student_id", studentId).order("recitation_date", { ascending: false }),
-      supabase.rpc("get_student_total_points", { _student_id: studentId }),
-      supabase.rpc("get_student_point_events", { _student_id: studentId }),
-      supabase.rpc("get_student_attendance", { _student_id: studentId }),
-    ]);
-    setName(s ? `${s.full_name}${s.father_name ? ` ${s.father_name}` : ""}${s.nickname ? ` ${s.nickname}` : ""}` : "");
-    setStudentTeacherId(s?.teacher_id ?? null);
-    setRecs((r ?? []) as FullRecitation[]);
-    setProbes((p ?? []) as FullProbe[]);
-    setHadiths((h ?? []) as FullHadith[]);
-    setTotalPoints(typeof tp === "number" ? tp : 0);
-    setPointEvents((pe ?? []) as any[]);
-    setAttendance((att ?? []) as any[]);
-    setLoading(false);
+  async function load(deduplicate = false, isCurrent = () => true) {
+    if (!user) return;
+    setLoadError(false);
+    try {
+      const data = await readStudentOverview(studentId, user.id, deduplicate);
+      if (!isCurrent()) return;
+      const s = data.basic;
+      setName(s ? `${s.full_name}${s.father_name ? ` ${s.father_name}` : ""}${s.nickname ? ` ${s.nickname}` : ""}` : "");
+      setStudentTeacherId(s?.teacher_id ?? null);
+      setRecs(data.recitations as FullRecitation[]);
+      setProbes(data.probes as FullProbe[]);
+      setHadiths(data.hadiths as FullHadith[]);
+      setTotalPoints(data.total_points);
+      setPointEvents(data.point_events as any[]);
+      setAttendance((data.attendance ?? []) as any[]);
+    } catch {
+      if (isCurrent()) setLoadError(true);
+    } finally {
+      if (isCurrent()) setLoading(false);
+    }
   }
-  useEffect(() => { load(); }, [studentId]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    load(true, () => active);
+    return () => { active = false; };
+  }, [studentId, user?.id]);
 
   async function openInfo() {
     setInfoOpen(true);
@@ -533,6 +542,7 @@ function RecitePage() {
   }
 
   if (loading) return <p className="text-center py-10">جاري التحميل...</p>;
+  if (loadError) return <div className="text-center py-10"><p>تعذر جلب معلومات الطالب. تحقق من الاتصال وحاول مجددًا.</p><Button className="mt-4" onClick={() => { setLoading(true); load(); }}>إعادة المحاولة</Button></div>;
 
   return (
     <div className="space-y-4">
@@ -564,7 +574,7 @@ function RecitePage() {
             <TabsTrigger value="achievements" className="w-full sm:flex-1">الإنجازات</TabsTrigger>
           )}
         </TabsList>
-        {canEditAll && <AchievementsPanel studentId={studentId} />}
+        {canEditAll && activeTab === "achievements" && <AchievementsPanel studentId={studentId} />}
 
         {/* ====== Recitations section ====== */}
         <TabsContent value="recitations" className="space-y-4 pt-3">
@@ -1332,15 +1342,20 @@ function InfoRow({ label, value, full }: { label: string; value: string | null; 
 }
 
 function AchievementsPanel({ studentId }: { studentId: string }) {
+  const { user } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    let active = true;
     (async () => {
-      const { data } = await supabase.rpc("get_student_achievements", { _student_id: studentId });
+      const { data } = await singleFlight(`achievements:${user?.id}:${studentId}`, async () =>
+        await supabase.rpc("get_student_achievements", { _student_id: studentId }));
+      if (!active) return;
       setRows((data ?? []) as any[]);
       setLoaded(true);
     })();
-  }, [studentId]);
+    return () => { active = false; };
+  }, [studentId, user?.id]);
   return (
     <TabsContent value="achievements" className="space-y-3 pt-3">
       <Card className="p-5">

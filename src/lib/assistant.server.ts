@@ -76,7 +76,7 @@ export async function handleAssistant(request: Request) {
           assistant.parts.push({ type: "text", text });
         }
         const next = [...messages, assistant];
-        const jsonMessages: Json = JSON.parse(JSON.stringify(next));
+        const jsonMessages: NonNullable<Json> = JSON.parse(JSON.stringify(next));
         const saved = await db.from("admin_conversations").update({ messages: jsonMessages, busy_until: null, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("generation", generation).select("user_id");
         if (saved.error || !saved.data?.length) throw new Error("تعذر حفظ الإجابة؛ ربما بدأت محادثة جديدة");
         emit({ type: "done", messages: next });

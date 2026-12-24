@@ -768,6 +768,7 @@ export type Database = {
           id: string
         }[]
       }
+      get_student_dashboard: { Args: { _student_id: string }; Returns: Json }
       get_student_hadiths: {
         Args: { _student_id: string }
         Returns: {
@@ -782,6 +783,7 @@ export type Database = {
           teacher_id: string
         }[]
       }
+      get_student_overview: { Args: { _student_id: string }; Returns: Json }
       get_student_point_events: {
         Args: { _student_id: string }
         Returns: {

@@ -15,6 +15,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth, canManageStudents } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { readStudentOverview } from "@/lib/student-data";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -109,31 +110,36 @@ function StudentView() {
   const [pointEvents, setPointEvents] = useState<PointEventRow[]>([]);
   const [totalPoints, setTotalPoints] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [info, setInfo] = useState<StudentInfo | null>(null);
   const [infoLoading, setInfoLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
     (async () => {
-      const [{ data: basic }, { data: rec }, { data: pr }, { data: hd }, { data: pts }, { data: pe }] = await Promise.all([
-        supabase.rpc("get_student_basic", { _student_id: studentId }),
-        supabase.rpc("get_student_recitations", { _student_id: studentId }),
-        supabase.rpc("get_student_probes", { _student_id: studentId }),
-        supabase.rpc("get_student_hadiths", { _student_id: studentId }),
-        supabase.rpc("get_student_total_points", { _student_id: studentId }),
-        supabase.rpc("get_student_point_events", { _student_id: studentId }),
-      ]);
-      if (basic && basic.length > 0) setName(basic[0].full_name);
-      setRecitations((rec ?? []) as RecitationLite[]);
-      setFull(rec ?? []);
-      setProbes((pr ?? []) as ProbeRow[]);
-      setHadiths((hd ?? []) as HadithRow[]);
-      setPointEvents((pe ?? []) as PointEventRow[]);
-      setTotalPoints(typeof pts === "number" ? pts : 0);
-      setLoading(false);
+      try {
+        const data = await readStudentOverview(studentId);
+        if (!active) return;
+        setName(data.basic?.full_name ?? "");
+        setRecitations(data.recitations as RecitationLite[]);
+        setFull(data.recitations);
+        setProbes(data.probes as ProbeRow[]);
+        setHadiths(data.hadiths as HadithRow[]);
+        setPointEvents(data.point_events as PointEventRow[]);
+        setTotalPoints(data.total_points);
+      } catch {
+        if (active) setLoadError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
-  }, [studentId]);
+    return () => { active = false; };
+  }, [studentId, retry]);
 
   async function openInfo() {
     setInfoOpen(true);
@@ -220,6 +226,7 @@ function StudentView() {
   }
 
   if (loading) return <div className="p-10 text-center" dir="rtl">جاري التحميل...</div>;
+  if (loadError) return <div className="p-10 text-center" dir="rtl"><p>تعذر جلب معلومات الطالب. تحقق من الاتصال وحاول مجددًا.</p><Button className="mt-4" onClick={() => setRetry((value) => value + 1)}>إعادة المحاولة</Button></div>;
   if (!name) return (
     <div className="p-10 text-center" dir="rtl">
       <p>الطالب غير موجود.</p>

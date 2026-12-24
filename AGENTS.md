@@ -13,3 +13,4 @@
 - Persist one UIMessage-compatible conversation per admin, and use generation compare-and-swap for sends/resets so concurrent tabs cannot overwrite another conversation.
 - Use a validated date/name/course planner and an invoker-rights read-only statistics RPC for assistant data; never execute model-generated SQL or grant the model write tools.
 - Adapt Gateway Responses events into the typed NDJSON chat contract and save complete assistant messages only after successful completion; use installed AI Elements for the visible chat surface.
+- Bundle student-page reads in invoker-rights RPCs; public reads reuse existing public projections, staff reads check database roles, and only concurrent browser requests are deduplicated to preserve freshness.

@@ -6,3 +6,8 @@
 # Database optimization
 - [x] Measure recorded run credits and database load; inspect queries, indexes and table sizes.
 - [x] Fix the biggest database cost drivers (indexes / query patterns) and verify.
+
+# Faster student data loading
+- [x] Measure Cloud health, query timings and index coverage.
+- [ ] Bundle student reads without widening access or changing data freshness.
+- [ ] Compare request counts and verify public and staff pages.
