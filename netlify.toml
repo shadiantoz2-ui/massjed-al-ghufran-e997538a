@@ -1,0 +1,5 @@
+[build]
+  command = "bun run build"
+  # Nitro's Netlify preset writes static assets directly to dist/ (not
+  # dist/client) and the SSR function to .netlify/functions-internal/.
+  publish = "dist"

@@ -155,13 +155,6 @@ function Index() {
             <Link to="/register">تسجيل الطلاب في مسجد الغفران</Link>
           </Button>
         </div>
-
-        <div className="mt-8 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground">
-          <p>
-            <span className="font-semibold text-foreground">للمعلمين:</span> سجّل دخولك من زر «دخول
-            المعلمين» في أعلى الصفحة لإدارة الطلاب وإدخال التسميعات.
-          </p>
-        </div>
       </main>
     </div>
   );
