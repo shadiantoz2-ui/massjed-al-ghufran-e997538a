@@ -28,7 +28,16 @@ import { singleFlight } from "@/lib/single-flight";
 
 
 export const Route = createFileRoute("/dashboard/recite/$studentId")({
-  head: () => ({ meta: [{ title: "تسميعات الطالب" }] }),
+  head: () => ({
+    meta: [
+      { title: "إدارة تسميعات الطالب | مسجد الغفران" },
+      { name: "description", content: "إدارة تسميعات الطالب وسبر الأجزاء والأحاديث والحضور وسجل النقاط." },
+      { property: "og:title", content: "إدارة تسميعات الطالب | مسجد الغفران" },
+      { property: "og:description", content: "إدارة تسميعات الطالب وسبر الأجزاء والأحاديث والحضور وسجل النقاط." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: () => (
     <DashboardShell>
       <RecitePage />
@@ -95,14 +104,21 @@ function RecitePage() {
   const { user, roles } = useAuth();
   const canEditAll = canEditAnyRecitation(roles);
   const [activeTab, setActiveTab] = useState("recitations");
+  const [activePointGroup, setActivePointGroup] = useState("recitation");
   useEffect(() => {
     const saved = sessionStorage.getItem(`recite:tab:${studentId}`);
     if (saved) setActiveTab(saved);
+    const savedPointGroup = sessionStorage.getItem(`recite:points:${studentId}`);
+    if (savedPointGroup) setActivePointGroup(savedPointGroup);
   }, [studentId]);
   function changeTab(v: string) {
     setActiveTab(v);
     if (v === "recitations") sessionStorage.removeItem(`recite:tab:${studentId}`);
     else sessionStorage.setItem(`recite:tab:${studentId}`, v);
+  }
+  function changePointGroup(value: string) {
+    setActivePointGroup(value);
+    sessionStorage.setItem(`recite:points:${studentId}`, value);
   }
 
   const [name, setName] = useState("");
@@ -801,13 +817,16 @@ function RecitePage() {
           )}
 
           {(() => {
-            const order = ["recitation", "probe", "attendance", "manual", "hadith"];
+            const order = ["recitation", "probe", "hadith", "attendance", "manual"];
             const extra = Array.from(new Set(pointEvents.map((e) => e.source))).filter((s) => !order.includes(s));
             const groups = [...order, ...extra].map((source) => {
               const items = pointEvents.filter((e) => e.source === source);
               return { source, items, total: items.reduce((s, i) => s + i.points, 0) };
             });
             const grand = groups.reduce((s, g) => s + g.total, 0);
+            const selectedPointGroup = groups.some((group) => group.source === activePointGroup)
+              ? activePointGroup
+              : groups[0]?.source ?? "recitation";
             return (
               <Card className="p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -816,45 +835,59 @@ function RecitePage() {
                     المجموع الكلي: <span className="font-black text-primary text-lg">{grand}</span> نقطة
                   </div>
                 </div>
-                <div className="space-y-4">
+                <Tabs value={selectedPointGroup} onValueChange={changePointGroup}>
+                  <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5" aria-label="أقسام سجل النقاط">
+                    {groups.map((group) => (
+                      <TabsTrigger
+                        key={group.source}
+                        value={group.source}
+                        className="flex h-auto min-h-12 w-full flex-col gap-0.5 whitespace-normal px-2 py-2 text-xs leading-5 sm:text-sm"
+                      >
+                        <span>{sourceLabel(group.source)}</span>
+                        <span className="text-xs font-bold text-primary">{group.total} نقطة</span>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
                   {groups.map((g) => (
-                    <div key={g.source} className="rounded-lg border overflow-hidden">
-                      <div className="flex items-center justify-between gap-3 bg-primary/5 px-4 py-3">
-                        <span className="font-bold text-sm">{sourceLabel(g.source)}</span>
-                        <span className="text-sm">
-                          المجموع: <span className="font-bold text-primary">{g.total}</span> نقطة
-                        </span>
-                      </div>
-                      {g.items.length === 0 ? (
-                        <p className="px-4 py-3 text-xs text-muted-foreground">لا توجد نقاط في هذه الخانة.</p>
-                      ) : (
-                        <ul className="divide-y">
-                          {g.items.map((e) => (
-                            <li key={e.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="font-semibold flex items-center gap-2 flex-wrap">
-                                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold",
-                                    e.points >= 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                                                  : "bg-red-500/15 text-red-700 dark:text-red-400")}>
-                                    {e.points >= 0 ? `+${e.points}` : e.points}
-                                  </span>
-                                  {e.archived && <span className="text-[10px] text-muted-foreground">أرشيف</span>}
+                    <TabsContent key={g.source} value={g.source} className="mt-4">
+                      <div className="rounded-lg border overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 bg-primary/5 px-4 py-3">
+                          <span className="font-bold text-sm">{sourceLabel(g.source)}</span>
+                          <span className="text-sm">
+                            المجموع: <span className="font-bold text-primary">{g.total}</span> نقطة
+                          </span>
+                        </div>
+                        {g.items.length === 0 ? (
+                          <p className="px-4 py-3 text-xs text-muted-foreground">لا توجد نقاط في هذه الخانة.</p>
+                        ) : (
+                          <ul className="divide-y">
+                            {g.items.map((e) => (
+                              <li key={e.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="font-semibold flex items-center gap-2 flex-wrap">
+                                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold",
+                                      e.points >= 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                                    : "bg-red-500/15 text-red-700 dark:text-red-400")}>
+                                      {e.points >= 0 ? `+${e.points}` : e.points}
+                                    </span>
+                                    {e.archived && <span className="text-[10px] text-muted-foreground">أرشيف</span>}
+                                  </div>
+                                  {e.reason && <div className="text-xs text-muted-foreground mt-1">{e.reason}</div>}
+                                  <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleDateString("ar-EG")}</div>
                                 </div>
-                                {e.reason && <div className="text-xs text-muted-foreground mt-1">{e.reason}</div>}
-                                <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleDateString("ar-EG")}</div>
-                              </div>
-                              {canEditAll && (
-                                <Button size="icon" variant="ghost" onClick={() => removePointEvent(e.id)}>
-                                  <Trash2 className="size-4 text-destructive" />
-                                </Button>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+                                {canEditAll && (
+                                  <Button size="icon" variant="ghost" onClick={() => removePointEvent(e.id)}>
+                                    <Trash2 className="size-4 text-destructive" />
+                                  </Button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </TabsContent>
                   ))}
-                </div>
+                </Tabs>
               </Card>
             );
           })()}

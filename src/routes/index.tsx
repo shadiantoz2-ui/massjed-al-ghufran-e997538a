@@ -14,6 +14,10 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "منصة مسجد الغفران لتسميعات القرآن" },
       { name: "description", content: "ابحث عن اسمك لعرض تسميعاتك من القرآن الكريم." },
+      { property: "og:title", content: "منصة مسجد الغفران لتسميعات القرآن" },
+      { property: "og:description", content: "ابحث عن اسمك لعرض تسميعاتك من القرآن الكريم." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -156,12 +160,6 @@ function Index() {
           </Button>
         </div>
 
-        <div className="mt-8 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground">
-          <p>
-            <span className="font-semibold text-foreground">للمعلمين:</span> سجّل دخولك من زر «دخول
-            المعلمين» في أعلى الصفحة لإدارة الطلاب وإدخال التسميعات.
-          </p>
-        </div>
       </main>
     </div>
   );

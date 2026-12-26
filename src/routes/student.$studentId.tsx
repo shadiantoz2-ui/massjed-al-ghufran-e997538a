@@ -25,7 +25,16 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/student/$studentId")({
-  head: () => ({ meta: [{ title: "تسميعات الطالب" }] }),
+  head: () => ({
+    meta: [
+      { title: "تسميعات الطالب | مسجد الغفران" },
+      { name: "description", content: "عرض تسميعات الطالب وسبر الأجزاء والأحاديث وسجل النقاط في مسجد الغفران." },
+      { property: "og:title", content: "تسميعات الطالب | مسجد الغفران" },
+      { property: "og:description", content: "عرض تسميعات الطالب وسبر الأجزاء والأحاديث وسجل النقاط في مسجد الغفران." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: StudentView,
 });
 
@@ -93,14 +102,21 @@ function StudentView() {
     mother_phone: "", address: "", father_job: "",
   });
   const [activeTab, setActiveTab] = useState("recitations");
+  const [activePointGroup, setActivePointGroup] = useState("recitation");
   useEffect(() => {
     const saved = sessionStorage.getItem(`student:tab:${studentId}`);
     if (saved) setActiveTab(saved);
+    const savedPointGroup = sessionStorage.getItem(`student:points:${studentId}`);
+    if (savedPointGroup) setActivePointGroup(savedPointGroup);
   }, [studentId]);
   function changeTab(v: string) {
     setActiveTab(v);
     if (v === "recitations") sessionStorage.removeItem(`student:tab:${studentId}`);
     else sessionStorage.setItem(`student:tab:${studentId}`, v);
+  }
+  function changePointGroup(value: string) {
+    setActivePointGroup(value);
+    sessionStorage.setItem(`student:points:${studentId}`, value);
   }
   const [name, setName] = useState<string>("");
   const [recitations, setRecitations] = useState<RecitationLite[]>([]);
@@ -258,7 +274,7 @@ function StudentView() {
     list.push(pe);
     groupedPoints.set(pe.source, list);
   }
-  const orderedSources = ["recitation", "probe", "attendance", "manual", "hadith"];
+  const orderedSources = ["recitation", "probe", "hadith", "attendance", "manual"];
   const extraSources = Array.from(groupedPoints.keys()).filter((s) => !orderedSources.includes(s));
   const groupTotals = [...orderedSources, ...extraSources].map((source) => {
     const items = groupedPoints.get(source) ?? [];
@@ -270,6 +286,9 @@ function StudentView() {
     };
   });
   const pointsLogTotal = groupTotals.reduce((sum, g) => sum + g.total, 0);
+  const selectedPointGroup = groupTotals.some((group) => group.source === activePointGroup)
+    ? activePointGroup
+    : groupTotals[0]?.source ?? "recitation";
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -434,38 +453,52 @@ function StudentView() {
                   المجموع النهائي: <span className="font-black text-primary text-lg">{pointsLogTotal}</span> نقطة
                 </div>
               </div>
-              <div className="space-y-4">
+              <Tabs value={selectedPointGroup} onValueChange={changePointGroup}>
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5" aria-label="أقسام سجل النقاط">
+                  {groupTotals.map((group) => (
+                    <TabsTrigger
+                      key={group.source}
+                      value={group.source}
+                      className="flex h-auto min-h-12 w-full flex-col gap-0.5 whitespace-normal px-2 py-2 text-xs leading-5 sm:text-sm"
+                    >
+                      <span>{group.label}</span>
+                      <span className="text-xs font-bold text-primary">{group.total} نقطة</span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
                 {groupTotals.map((group) => (
-                  <div key={group.source} className="rounded-lg border bg-card/50 overflow-hidden">
-                    <div className="flex items-center justify-between gap-3 bg-primary/5 px-4 py-3">
-                      <h3 className="font-bold text-sm">{group.label}</h3>
-                      <div className="text-sm">
-                        المجموع: <span className="font-bold text-primary">{group.total}</span> نقطة
+                  <TabsContent key={group.source} value={group.source} className="mt-4">
+                    <div className="rounded-lg border bg-card/50 overflow-hidden">
+                      <div className="flex items-center justify-between gap-3 bg-primary/5 px-4 py-3">
+                        <h3 className="font-bold text-sm">{group.label}</h3>
+                        <div className="text-sm">
+                          المجموع: <span className="font-bold text-primary">{group.total}</span> نقطة
+                        </div>
                       </div>
-                    </div>
-                    {group.items.length === 0 ? (
-                      <p className="px-4 py-3 text-xs text-muted-foreground">لا توجد نقاط في هذه الخانة.</p>
-                    ) : (
-                      <ul className="divide-y">
-                        {group.items.map((item) => (
-                          <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-                            <div className="flex-1 min-w-0">
-                              <div className="font-medium truncate">{item.reason || item.source}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {new Date(item.created_at).toLocaleDateString("ar-SY")}
-                                {item.academic_year ? ` • ${item.academic_year}` : ""}
+                      {group.items.length === 0 ? (
+                        <p className="px-4 py-3 text-xs text-muted-foreground">لا توجد نقاط في هذه الخانة.</p>
+                      ) : (
+                        <ul className="divide-y">
+                          {group.items.map((item) => (
+                            <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                              <div className="flex-1 min-w-0">
+                                <div className="font-medium truncate">{item.reason || item.source}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  {new Date(item.created_at).toLocaleDateString("ar-SY")}
+                                  {item.academic_year ? ` • ${item.academic_year}` : ""}
+                                </div>
                               </div>
-                            </div>
-                            <div className={`font-bold whitespace-nowrap ${item.points >= 0 ? "text-green-600" : "text-red-600"}`}>
-                              {item.points > 0 ? "+" : ""}{item.points}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+                              <div className={`font-bold whitespace-nowrap ${item.points >= 0 ? "text-green-600" : "text-red-600"}`}>
+                                {item.points > 0 ? "+" : ""}{item.points}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </TabsContent>
                 ))}
-              </div>
+              </Tabs>
             </Card>
           </TabsContent>
         </Tabs>
