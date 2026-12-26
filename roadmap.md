@@ -9,5 +9,5 @@
 
 # Faster student data loading
 - [x] Measure Cloud health, query timings and index coverage.
-- [ ] Bundle student reads without widening access or changing data freshness.
-- [ ] Compare request counts and verify public and staff pages.
+- [x] Bundle student reads without widening access or changing data freshness.
+- [x] Compare request counts and verify public and staff pages.
